@@ -17,6 +17,11 @@ while true; do
   bin/capture
   bin/capture --week-scan
   bin/page
+  # Trip watches are opt-in. Check them after publishing the regular report;
+  # an absent key or a failed watch pass never interrupts the route loop.
+  if [ -n "${FARES_WATCH_KEY:-}" ] || [ -f "$DATA/trip-watch.key" ]; then
+    flock -n "$DATA/capture.lock" .venv/bin/python -m fares.trip_watch
+  fi
   # Sleep the rest of 24 hours, so the run time does not drift later by each sweep's length.
   left=$((86400 - ($(date +%s) - started)))
   [ "$left" -gt 0 ] || left=60

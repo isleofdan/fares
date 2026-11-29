@@ -42,11 +42,11 @@ def _get_client() -> Client:
     return _client
 
 
-def build_params(dest: str, cabin: str, depart: str, ret: str) -> dict:
+def build_params(dest: str, cabin: str, depart: str, ret: str, *, origin: str = ORIGIN) -> dict:
     q = create_query(
         flights=[
-            FlightQuery(date=depart, from_airport=ORIGIN, to_airport=dest),
-            FlightQuery(date=ret, from_airport=dest, to_airport=ORIGIN),
+            FlightQuery(date=depart, from_airport=origin, to_airport=dest),
+            FlightQuery(date=ret, from_airport=dest, to_airport=origin),
         ],
         seat=cabin,
         trip="round-trip",
@@ -110,8 +110,8 @@ def parse_payload(payload) -> list[dict]:
     return out
 
 
-def search(dest: str, cabin: str, depart: str, ret: str) -> Answer:
-    res = _get_client().get(URL, params=build_params(dest, cabin, depart, ret))
+def search(dest: str, cabin: str, depart: str, ret: str, *, origin: str = ORIGIN) -> Answer:
+    res = _get_client().get(URL, params=build_params(dest, cabin, depart, ret, origin=origin))
     if res.status_code != 200:
         raise Blocked(f"HTTP {res.status_code}")
     return answer_from_page(res.status_code, res.text)
