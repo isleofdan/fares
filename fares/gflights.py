@@ -8,6 +8,7 @@ ourselves, because fast-flights' own parser reads only the second.
 
 import json
 from dataclasses import dataclass
+from datetime import date
 
 from fast_flights import FlightQuery, Passengers, create_query
 from primp import Client
@@ -76,6 +77,18 @@ def _date(parts) -> str:
     return f"{y:04d}-{m:02d}-{d:02d}"
 
 
+def _arrival_date(segment):
+    # Like the departure tuple at index 20, index 21 is a local date
+    # for this segment. A missing/malformed tuple never establishes a stay.
+    try:
+        parts = segment[21]
+        if len(parts) == 3 and all(type(n) is int for n in parts):
+            return date(*parts).isoformat()
+    except (IndexError, KeyError, TypeError, ValueError, OverflowError):
+        pass
+    return None
+
+
 def parse_payload(payload) -> list[dict]:
     """Turn the results block into one dict per itinerary (outbound flights + round-trip price)."""
     out = []
@@ -95,6 +108,7 @@ def parse_payload(payload) -> list[dict]:
                     "origin_airport": segments[0][3],
                     "dest_airport": segments[-1][6],
                     "outbound_date": _date(segments[0][20]),
+                    "arrival_date": _arrival_date(segments[-1]),
                     "carriers": ", ".join(flight[1]),
                     "carrier_codes": ",".join(dict.fromkeys(codes)),
                     "flight_numbers": " ".join(f"{s[22][0]}{s[22][1]}" for s in segments),
